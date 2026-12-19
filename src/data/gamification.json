@@ -1,0 +1,113 @@
+{
+  "rewards": {
+    "cardRead": 5,
+    "quizCorrect": 10,
+    "stageClear": 30,
+    "comboBase": 8,
+    "comboBonusStep": 3,
+    "wrongResolved": 12
+  },
+  "levels": [
+    {
+      "level": 1,
+      "title": "萌新噜噜",
+      "minCarrots": 0,
+      "icon": "🌱",
+      "desc": "刚戴上胡萝卜小帽，开启 30 天 ACP 闯关之旅！"
+    },
+    {
+      "level": 2,
+      "title": "提示词小能手",
+      "minCarrots": 80,
+      "icon": "✨",
+      "desc": "已经掌握和大模型丝滑沟通的魔法咒语啦！"
+    },
+    {
+      "level": 3,
+      "title": "RAG 探索家",
+      "minCarrots": 180,
+      "icon": "📚",
+      "desc": "会给大模型配专属外挂知识库，拒绝胡说八道！"
+    },
+    {
+      "level": 4,
+      "title": "微调炼丹师",
+      "minCarrots": 320,
+      "icon": "🧪",
+      "desc": "懂 SFT、懂 LoRA、懂智能体编排，实力大涨！"
+    },
+    {
+      "level": 5,
+      "title": "ACP 通关大师",
+      "minCarrots": 500,
+      "icon": "👑",
+      "desc": "六大模块融会贯通，拿证稳稳的，噜妹为你骄傲！"
+    }
+  ],
+  "badges": [
+    {
+      "id": "first_meet",
+      "name": "初次见面",
+      "icon": "🎀",
+      "desc": "点亮第一张大白话知识点卡片",
+      "conditionText": "看懂任意 1 张知识点卡片",
+      "rewardCarrots": 10
+    },
+    {
+      "id": "first_stage",
+      "name": "首关告捷",
+      "icon": "🚩",
+      "desc": "完成第 1 阶段通关打卡",
+      "conditionText": "通关任意 1 个学习阶段",
+      "rewardCarrots": 20
+    },
+    {
+      "id": "combo_5",
+      "name": "五连暴击",
+      "icon": "🔥",
+      "desc": "每日刷题达成 5 连胜 Combo",
+      "conditionText": "单次刷题连续答对 5 题",
+      "rewardCarrots": 25
+    },
+    {
+      "id": "wrong_killer",
+      "name": "错题克星",
+      "icon": "🧹",
+      "desc": "成功攻克并移除 3 道错题",
+      "conditionText": "在错题本消灭 3 道错题",
+      "rewardCarrots": 25
+    },
+    {
+      "id": "half_journey",
+      "name": "半程突破",
+      "icon": "🌈",
+      "desc": "已通关 3 个核心阶段",
+      "conditionText": "累计通关 3 个阶段",
+      "rewardCarrots": 35
+    },
+    {
+      "id": "carrot_rich",
+      "name": "胡萝卜富翁",
+      "icon": "🥕",
+      "desc": "累计攒够 300 根胡萝卜能量",
+      "conditionText": "累计获得 300 🥕",
+      "rewardCarrots": 30
+    },
+    {
+      "id": "knowledge_master",
+      "name": "大白话满级",
+      "icon": "📖",
+      "desc": "看懂全部 6 阶段知识点卡片",
+      "conditionText": "全部知识点卡片点击「我懂啦」",
+      "rewardCarrots": 40
+    },
+    {
+      "id": "acp_champion",
+      "name": "ACP 满星通关",
+      "icon": "🏆",
+      "desc": "全部 6 个阶段打卡通关！",
+      "conditionText": "完成全部 6 个阶段打卡",
+      "rewardCarrots": 80
+    }
+  ]
+}
