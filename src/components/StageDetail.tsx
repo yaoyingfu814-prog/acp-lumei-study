@@ -8,8 +8,10 @@ import {
   AlertTriangle,
   Sparkles,
   ArrowRight,
+  RotateCcw,
 } from 'lucide-react';
 import { QuizCard } from './QuizCard';
+import { LumeiAvatarWithAccessory } from './LumeiCompanion';
 import { STAGES } from '../hooks/useStudyStore';
 import type { Stage, StudyProgress } from '../types';
 
@@ -25,6 +27,7 @@ interface StageDetailProps {
     questionId: string,
     isCorrect: boolean
   ) => void;
+  onRecordPerfectStage: (stageId: string) => void;
   onClearStage: (stageId: string) => void;
   onGoNextStage: (nextStage: Stage) => void;
 }
@@ -35,11 +38,18 @@ export function StageDetail({
   onBack,
   onMarkCardRead,
   onRecordAnswer,
+  onRecordPerfectStage,
   onClearStage,
   onGoNextStage,
 }: StageDetailProps) {
   const [subTab, setSubTab] = useState<SubTab>('cards');
   const [quizIdx, setQuizIdx] = useState(0);
+  // Clean-run tracker for perfectStages (100% accuracy without error in a single run)
+  const [runAttemptKey, setRunAttemptKey] = useState(0);
+  const [runResults, setRunResults] = useState<Record<string, boolean>>({});
+  const [lastReaction, setLastReaction] = useState<
+    'idle' | 'proud' | 'encouraging'
+  >('idle');
 
   const readCount = stage.cards.filter((c) =>
     progress.readCards.includes(c.id)
@@ -51,10 +61,38 @@ export function StageDetail({
   const allCardsDone = readCount >= stage.cards.length;
   const allQuizzesDone = solvedCount >= stage.quizzes.length;
   const isCleared = progress.clearedStages.includes(stage.id);
+  const isPerfectStage = progress.perfectStages.includes(stage.id);
   const canCheckIn = allCardsDone && allQuizzesDone;
 
   const nextStage = STAGES.find((s) => s.order === stage.order + 1) ?? null;
   const currentQuiz = stage.quizzes[quizIdx] ?? stage.quizzes[0];
+
+  const runAnsweredCount = Object.keys(runResults).length;
+  const runHasError = Object.values(runResults).some((ok) => !ok);
+  const runPerfectCount = Object.values(runResults).filter(Boolean).length;
+
+  const handleStageQuizAnswer = (questionId: string, isCorrect: boolean) => {
+    onRecordAnswer(stage.id, questionId, isCorrect);
+    setLastReaction(isCorrect ? 'proud' : 'encouraging');
+
+    const nextResults = { ...runResults, [questionId]: isCorrect };
+    setRunResults(nextResults);
+
+    const allInRunAnswered = stage.quizzes.every((q) => q.id in nextResults);
+    const allInRunCorrect =
+      allInRunAnswered && stage.quizzes.every((q) => nextResults[q.id] === true);
+
+    if (allInRunCorrect && !isPerfectStage) {
+      onRecordPerfectStage(stage.id);
+    }
+  };
+
+  const handleRestartCleanRun = () => {
+    setRunResults({});
+    setQuizIdx(0);
+    setRunAttemptKey((k) => k + 1);
+    setLastReaction('idle');
+  };
 
   return (
     <div className="pb-10 animate-pop-in">
@@ -69,9 +107,16 @@ export function StageDetail({
             <ArrowLeft className="w-3.5 h-3.5" /> 返回地图
           </button>
 
-          <span className="px-2.5 py-1 rounded-full bg-[#FFF2E2] text-[#D96618] text-xs font-extrabold">
-            🥕 {progress.carrots}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {isPerfectStage && (
+              <span className="px-2.5 py-1 rounded-full bg-[#FFF4D6] text-[#B87400] text-xs font-extrabold flex items-center gap-1">
+                <Sparkles className="w-3 h-3" /> 满分通关
+              </span>
+            )}
+            <span className="px-2.5 py-1 rounded-full bg-[#FFF2E2] text-[#D96618] text-xs font-extrabold">
+              🥕 {progress.carrots}
+            </span>
+          </div>
         </div>
 
         <div className="flex items-center gap-2.5 mb-3">
@@ -233,7 +278,55 @@ export function StageDetail({
 
       {/* Sub-Tab 2: 随堂通关测 */}
       {subTab === 'quiz' && (
-        <div className="space-y-4 mt-4">
+        <div className="space-y-3.5 mt-4">
+          {/* Lumei Clean-Run Perfect Challenge Banner */}
+          <div
+            className={`card-cozy rounded-2xl p-3 flex items-center justify-between gap-2.5 ${
+              isPerfectStage
+                ? 'bg-[#FFF9E6] border-[#FFE08A]'
+                : runHasError
+                  ? 'bg-[#FFF4F6] border-[#FFCCD9]'
+                  : 'bg-[#FFFDF8] border-[#F3DFC8]'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="shrink-0">
+                <LumeiAvatarWithAccessory
+                  equippedAccessory={progress.equippedAccessory}
+                  size="sm"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-[#3D2C20]">
+                  {isPerfectStage
+                    ? '🏆 已解锁本阶段 100% 满分通关！'
+                    : runHasError
+                      ? '本轮有 1 处小失误，噜妹陪你再冲一次满分！'
+                      : lastReaction === 'proud'
+                        ? `太稳啦！当前 0 失误（${runPerfectCount}/${stage.quizzes.length}）`
+                        : `冲刺「一击全中王」：单轮 0 失误全对 ${stage.quizzes.length} 题`}
+                </div>
+                <div className="text-[11px] text-[#877160] mt-0.5">
+                  {isPerfectStage
+                    ? '完美记录已计入「一击全中王」与「大满贯」试炼'
+                    : runHasError
+                      ? '点右侧按钮可重新开始本轮零失误挑战'
+                      : '零失误通关额外奖 +25 🥕 并解锁学霸金丝眼镜'}
+                </div>
+              </div>
+            </div>
+
+            {!isPerfectStage && runHasError && (
+              <button
+                type="button"
+                onClick={handleRestartCleanRun}
+                className="shrink-0 px-2.5 py-1.5 rounded-xl bg-white border border-[#FFC4D4] text-[#D64572] text-[11px] font-extrabold flex items-center gap-1 active:scale-95"
+              >
+                <RotateCcw className="w-3 h-3" /> 重冲满分
+              </button>
+            )}
+          </div>
+
           {/* Question Stepper Pills */}
           <div className="card-cozy rounded-2xl p-3 flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#7C6554] shrink-0">
@@ -241,6 +334,7 @@ export function StageDetail({
             </span>
             <div className="flex items-center gap-1.5 flex-wrap justify-end">
               {stage.quizzes.map((q, idx) => {
+                const runRes = runResults[q.id];
                 const solved = progress.solvedQuizzes.includes(q.id);
                 const isCurrent = idx === quizIdx;
                 return (
@@ -251,9 +345,11 @@ export function StageDetail({
                     className={`w-8 h-8 rounded-xl text-xs font-extrabold transition-all ${
                       isCurrent
                         ? 'bg-[#FF8C42] text-white scale-105 shadow-xs'
-                        : solved
-                          ? 'bg-[#E6F8EE] text-[#24A159] border border-[#B0E8C6]'
-                          : 'bg-[#F8EFE3] text-[#8A7362]'
+                        : runRes === false
+                          ? 'bg-[#FFF0F3] text-[#D64572] border border-[#FFBAC9]'
+                          : runRes === true || solved
+                            ? 'bg-[#E6F8EE] text-[#24A159] border border-[#B0E8C6]'
+                            : 'bg-[#F8EFE3] text-[#8A7362]'
                     }`}
                   >
                     {idx + 1}
@@ -264,11 +360,12 @@ export function StageDetail({
           </div>
 
           <QuizCard
+            key={`${currentQuiz.id}-${runAttemptKey}`}
             question={currentQuiz}
             indexLabel={`第 ${quizIdx + 1} / ${stage.quizzes.length} 题`}
             alreadySolved={progress.solvedQuizzes.includes(currentQuiz.id)}
             onAnswered={(isCorrect) =>
-              onRecordAnswer(stage.id, currentQuiz.id, isCorrect)
+              handleStageQuizAnswer(currentQuiz.id, isCorrect)
             }
             actionSlot={
               <div className="flex items-center gap-2">
@@ -292,6 +389,13 @@ export function StageDetail({
               </div>
             }
           />
+          {runAnsweredCount === stage.quizzes.length &&
+            !runHasError &&
+            isPerfectStage && (
+              <div className="text-center text-xs font-extrabold text-[#24A159]">
+                ✨ 本轮 100% 精准零失误，噜妹为你鼓掌！
+              </div>
+            )}
         </div>
       )}
 
@@ -299,11 +403,10 @@ export function StageDetail({
       {subTab === 'checkin' && (
         <div className="mt-4 space-y-4">
           <div className="card-cozy rounded-3xl p-5 text-center bg-gradient-to-b from-[#FFFDF7] to-[#FFF4F8]">
-            <div className="w-28 h-28 mx-auto mb-3 rounded-full bg-[#FFF2D6] border-4 border-[#FFE09E] flex items-center justify-center overflow-hidden shadow-sm">
-              <img
-                src="./images/lumei.png"
-                alt="噜妹打卡加油"
-                className="w-24 h-26 object-contain animate-lumei-bob"
+            <div className="w-28 h-28 mx-auto mb-3 rounded-full bg-[#FFF2D6] border-4 border-[#FFE09E] flex items-center justify-center overflow-visible shadow-sm">
+              <LumeiAvatarWithAccessory
+                equippedAccessory={progress.equippedAccessory}
+                size="md"
               />
             </div>
 
@@ -360,6 +463,7 @@ export function StageDetail({
                     </div>
                     <div className="text-xs text-[#877160]">
                       进度：{solvedCount} / {stage.quizzes.length} 道题
+                      {isPerfectStage ? ' · 已达成 100% 零失误 ✨' : ''}
                     </div>
                   </div>
                 </div>

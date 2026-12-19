@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { useStudyStore } from './hooks/useStudyStore';
+import { useStudyStore, STAGES } from './hooks/useStudyStore';
 import { BottomNav } from './components/BottomNav';
 import { LumeiBubble } from './components/LumeiBubble';
 import { ConfettiBurst } from './components/ConfettiBurst';
 import { StageMap } from './components/StageMap';
 import { StageDetail } from './components/StageDetail';
-import { DailyCombo } from './components/DailyCombo';
+import { DailyCombo, type PracticeMode } from './components/DailyCombo';
 import { WrongBook } from './components/WrongBook';
 import { GrowthHouse } from './components/GrowthHouse';
-import type { MainTab, Stage } from './types';
+import type { BadgeProgress, MainTab, Stage } from './types';
 
 export default function App() {
   const {
@@ -17,6 +17,12 @@ export default function App() {
     showConfetti,
     currentLevel,
     nextLevel,
+    currentBondLevel,
+    nextBondLevel,
+    currentMood,
+    badgeProgressList,
+    unlockedAccessories,
+    activeChallenge,
     overallPercent,
     totalCardsCount,
     totalQuizzesCount,
@@ -24,13 +30,17 @@ export default function App() {
     markCardRead,
     recordStageAnswer,
     recordComboAnswer,
+    recordPerfectStage,
     clearStage,
     resolveWrongItem,
+    recordMockExamResult,
+    equipAccessory,
     resetProgress,
     triggerToast,
   } = useStudyStore();
 
   const [activeTab, setActiveTab] = useState<MainTab>('map');
+  const [practiceMode, setPracticeMode] = useState<PracticeMode>('combo');
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
 
   const handleSelectStage = (stage: Stage) => {
@@ -42,6 +52,46 @@ export default function App() {
     setSelectedStage(null);
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenMockExam = () => {
+    setSelectedStage(null);
+    setPracticeMode('mock');
+    setActiveTab('combo');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenChallengeAction = (challenge: BadgeProgress) => {
+    const key = challenge.badge.metricKey;
+    if (key === 'stage1Mastery' && STAGES[0]) {
+      handleSelectStage(STAGES[0]);
+      return;
+    }
+    if (key === 'stage2Mastery' && STAGES[1]) {
+      if (isStageUnlocked(2)) {
+        handleSelectStage(STAGES[1]);
+      } else {
+        triggerToast(
+          '先通关第 1 关就能开启第 2 关「知识库领航员」试炼啦！',
+          'encourage'
+        );
+      }
+      return;
+    }
+    if (key === 'bestMockScore') {
+      handleOpenMockExam();
+      return;
+    }
+    if (key === 'resolvedWrongCount') {
+      handleTabChange('wrong');
+      return;
+    }
+    if (key === 'maxCombo' || key === 'maxMultiChoiceStreak') {
+      setPracticeMode('combo');
+      handleTabChange('combo');
+      return;
+    }
+    handleTabChange('growth');
   };
 
   return (
@@ -60,6 +110,7 @@ export default function App() {
             onBack={() => setSelectedStage(null)}
             onMarkCardRead={markCardRead}
             onRecordAnswer={recordStageAnswer}
+            onRecordPerfectStage={recordPerfectStage}
             onClearStage={clearStage}
             onGoNextStage={(nextStage) => handleSelectStage(nextStage)}
           />
@@ -69,6 +120,11 @@ export default function App() {
               <StageMap
                 progress={progress}
                 currentLevel={currentLevel}
+                currentBondLevel={currentBondLevel}
+                nextBondLevel={nextBondLevel}
+                currentMood={currentMood}
+                unlockedAccessories={unlockedAccessories}
+                activeChallenge={activeChallenge}
                 overallPercent={overallPercent}
                 isStageUnlocked={isStageUnlocked}
                 onSelectStage={handleSelectStage}
@@ -78,13 +134,20 @@ export default function App() {
                     'encourage'
                   )
                 }
+                onEquipAccessory={equipAccessory}
+                onOpenMockExam={handleOpenMockExam}
+                onOpenChallengeAction={handleOpenChallengeAction}
               />
             )}
 
             {activeTab === 'combo' && (
               <DailyCombo
                 progress={progress}
+                mode={practiceMode}
+                onModeChange={setPracticeMode}
                 onComboAnswer={recordComboAnswer}
+                onCompleteMockExam={recordMockExamResult}
+                onGoWrongBook={() => handleTabChange('wrong')}
               />
             )}
 
@@ -92,7 +155,10 @@ export default function App() {
               <WrongBook
                 progress={progress}
                 onResolveWrong={resolveWrongItem}
-                onGoCombo={() => handleTabChange('combo')}
+                onGoCombo={() => {
+                  setPracticeMode('combo');
+                  handleTabChange('combo');
+                }}
               />
             )}
 
@@ -101,8 +167,11 @@ export default function App() {
                 progress={progress}
                 currentLevel={currentLevel}
                 nextLevel={nextLevel}
+                currentBondLevel={currentBondLevel}
+                badgeProgressList={badgeProgressList}
                 totalCardsCount={totalCardsCount}
                 totalQuizzesCount={totalQuizzesCount}
+                onEquipAccessory={equipAccessory}
                 onReset={resetProgress}
               />
             )}

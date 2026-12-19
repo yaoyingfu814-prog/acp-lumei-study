@@ -132,3 +132,138 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* =========================================================
+   Collectible Badge & Lumei Companion Premium Animations
+   ========================================================= */
+
+@keyframes badgeShimmer {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.75;
+  }
+  42% {
+    transform: translateX(160%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(160%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes holoGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 8px rgba(255, 124, 163, 0.45))
+      drop-shadow(0 0 16px rgba(255, 209, 102, 0.35));
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 13px rgba(255, 124, 163, 0.72))
+      drop-shadow(0 0 24px rgba(255, 184, 77, 0.55));
+    transform: scale(1.025);
+  }
+}
+
+@keyframes starTwinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(12deg);
+  }
+}
+
+@keyframes badgeFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes floatParticle {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px) scale(0.5) rotate(-8deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(var(--tx-mid, 0px), -14px) scale(1.08) rotate(6deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx-end, 0px), -54px) scale(0.75) rotate(14deg);
+  }
+}
+
+@keyframes auraPulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.9;
+  }
+}
+
+@keyframes sheetSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modalFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-badge-shimmer {
+  animation: badgeShimmer 3.6s ease-in-out infinite;
+}
+
+.animate-holo-glow {
+  animation: holoGlow 2.8s ease-in-out infinite;
+}
+
+.animate-star-twinkle {
+  animation: starTwinkle 2.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-badge-float {
+  animation: badgeFloat 3.4s ease-in-out infinite;
+}
+
+.animate-float-particle {
+  animation: floatParticle 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-aura-pulse {
+  animation: auraPulse 3s ease-in-out infinite;
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-modal-fade {
+  animation: modalFadeIn 0.2s ease-out forwards;
+}

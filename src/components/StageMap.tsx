@@ -5,51 +5,58 @@ import {
   CheckCircle2,
   ChevronRight,
   Unlock,
+  FileCheck2,
+  Target,
   Sparkles,
 } from 'lucide-react';
-import { STAGES, LUMEI } from '../hooks/useStudyStore';
-import type { LevelConfig, Stage, StudyProgress } from '../types';
+import { STAGES } from '../hooks/useStudyStore';
+import { LumeiCompanion } from './LumeiCompanion';
+import { BadgeArtwork } from './BadgeArtwork';
+import type {
+  BadgeProgress,
+  LevelConfig,
+  LumeiAccessory,
+  LumeiAccessoryId,
+  LumeiBondLevel,
+  LumeiMood,
+  Stage,
+  StudyProgress,
+} from '../types';
 
 interface StageMapProps {
   progress: StudyProgress;
   currentLevel: LevelConfig;
+  currentBondLevel: LumeiBondLevel;
+  nextBondLevel: LumeiBondLevel | null;
+  currentMood: LumeiMood;
+  unlockedAccessories: LumeiAccessory[];
+  activeChallenge: BadgeProgress | null;
   overallPercent: number;
   isStageUnlocked: (order: number) => boolean;
   onSelectStage: (stage: Stage) => void;
   onLockedTap: (stage: Stage) => void;
+  onEquipAccessory: (accessoryId: LumeiAccessoryId | null) => void;
+  onOpenMockExam: () => void;
+  onOpenChallengeAction: (challenge: BadgeProgress) => void;
 }
 
 export function StageMap({
   progress,
   currentLevel,
+  currentBondLevel,
+  nextBondLevel,
+  currentMood,
+  unlockedAccessories,
+  activeChallenge,
   overallPercent,
   isStageUnlocked,
   onSelectStage,
   onLockedTap,
+  onEquipAccessory,
+  onOpenMockExam,
+  onOpenChallengeAction,
 }: StageMapProps) {
-  const [quoteIdx, setQuoteIdx] = useState(0);
-  const [bouncing, setBouncing] = useState(false);
   const [freeExplore, setFreeExplore] = useState(false);
-
-  const currentQuote = LUMEI.nestQuotes[quoteIdx];
-
-  const handleTapLumei = () => {
-    setBouncing(false);
-    requestAnimationFrame(() => setBouncing(true));
-    setQuoteIdx((prev) => {
-      if (LUMEI.nestQuotes.length <= 1) return 0;
-      let next = Math.floor(Math.random() * LUMEI.nestQuotes.length);
-      if (next === prev) next = (prev + 1) % LUMEI.nestQuotes.length;
-      return next;
-    });
-  };
-
-  const categoryColor =
-    currentQuote.category === 'tip'
-      ? 'bg-[#FFF3D6] text-[#B86E00]'
-      : currentQuote.category === 'coquetry'
-        ? 'bg-[#FFEAF1] text-[#D64572]'
-        : 'bg-[#FFF0DF] text-[#D96B1B]';
 
   return (
     <div className="space-y-4 pb-6 animate-pop-in">
@@ -106,49 +113,109 @@ export function StageMap({
         </div>
       </div>
 
-      {/* Lumei Companion Nest */}
-      <div className="card-cozy rounded-3xl p-4 relative overflow-hidden bg-gradient-to-r from-[#FFFDF7] to-[#FFF4F8]">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-[#FF8C42]" />
-            <span className="text-xs font-extrabold text-[#D96B1B]">
-              噜妹督学小窝
-            </span>
-          </div>
-          <span className="text-[11px] text-[#A28876]">点一点噜妹换语录 👆</span>
-        </div>
+      {/* Rich Interactive Lumei Companion Stage */}
+      <LumeiCompanion
+        mood={currentMood}
+        bondLevel={currentBondLevel}
+        bondExp={progress.lumeiBondExp}
+        nextBondLevel={nextBondLevel}
+        equippedAccessory={progress.equippedAccessory}
+        unlockedAccessories={unlockedAccessories}
+        onEquipAccessory={onEquipAccessory}
+      />
 
-        <div className="flex items-center gap-3.5">
+      {/* Active ACP Challenge Quest + Timed Mock Exam Quick Cards */}
+      <div className="space-y-3">
+        {activeChallenge && (
           <button
             type="button"
-            onClick={handleTapLumei}
-            aria-label="点击噜妹互动"
-            className="relative shrink-0 w-24 h-28 flex items-center justify-center rounded-2xl bg-[#FFF6E5]/80 border border-[#FFE5BA] active:scale-95 transition-transform cursor-pointer"
+            onClick={() => onOpenChallengeAction(activeChallenge)}
+            className="w-full text-left card-cozy rounded-3xl p-3.5 bg-gradient-to-r from-[#FFFDF7] via-[#FFF9EE] to-[#FFF2F6] border-[#FFE1BA] active:scale-[0.985] transition-transform"
           >
-            <img
-              src="./images/lumei.png"
-              alt="伴学小萌物噜妹"
-              className={`w-22 h-26 object-contain drop-shadow-sm ${
-                bouncing ? 'animate-lumei-bounce' : 'animate-lumei-bob'
-              }`}
-              onAnimationEnd={() => setBouncing(false)}
-            />
-          </button>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#D96B1B]">
+                <Target className="w-3.5 h-3.5 text-[#FF8C42]" /> 当前冲刺试炼
+              </span>
+              <span className="text-[11px] font-extrabold text-[#E04D78] bg-[#FFEAF1] px-2 py-0.5 rounded-full">
+                +{activeChallenge.badge.rewardCarrots} 🥕
+              </span>
+            </div>
 
-          <div
-            onClick={handleTapLumei}
-            className="flex-1 bg-white rounded-2xl p-3 border border-[#F5E4CF] shadow-xs cursor-pointer relative"
-          >
-            <span
-              className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold mb-1.5 ${categoryColor}`}
-            >
-              {currentQuote.label}
+            <div className="flex items-center gap-3">
+              <div className="shrink-0">
+                <BadgeArtwork
+                  artworkKey={activeChallenge.badge.artworkKey}
+                  rarity={activeChallenge.badge.rarity}
+                  unlocked={false}
+                  size="sm"
+                />
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14.5px] font-extrabold text-[#3D2C20] truncate">
+                    {activeChallenge.badge.name}
+                  </span>
+                  <span className="text-xs font-extrabold text-[#E86F20] shrink-0">
+                    {activeChallenge.current}/{activeChallenge.target}
+                  </span>
+                </div>
+                <p className="text-[11.5px] text-[#877160] mt-0.5 line-clamp-1">
+                  {activeChallenge.badge.conditionText}
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="flex-1 h-2 rounded-full bg-[#F4E6D4] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#FFB35C] to-[#FF6B93] transition-all duration-500"
+                      style={{
+                        width: `${Math.max(activeChallenge.percent, 6)}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="inline-flex items-center text-[11px] font-extrabold text-[#FF7A2F] shrink-0">
+                    去冲刺 <ChevronRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </button>
+        )}
+
+        {/* Timed Mock Exam Highlight Entry Card */}
+        <button
+          type="button"
+          onClick={onOpenMockExam}
+          className="w-full text-left rounded-3xl p-4 bg-gradient-to-r from-[#FF9B4E] via-[#FF8552] to-[#FF6F91] text-white shadow-[0_10px_24px_-8px_rgba(255,111,145,0.45)] active:scale-[0.985] transition-transform relative overflow-hidden"
+        >
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-xs border border-white/30 flex items-center justify-center shrink-0">
+                <FileCheck2 className="w-5.5 h-5.5 text-white" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[15.5px] font-extrabold leading-tight whitespace-nowrap">
+                  ACP 全真模拟考
+                </div>
+                <div className="mt-1 inline-flex items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded-full bg-white/25 text-[10.5px] font-extrabold whitespace-nowrap">
+                    12 题 · 10 分钟
+                  </span>
+                  <span className="text-[10.5px] font-bold text-white/90 whitespace-nowrap">
+                    80 分及格
+                  </span>
+                </div>
+              </div>
+            </div>
+            <span className="shrink-0 px-3 py-1.5 rounded-xl bg-white text-[#E85C3A] text-xs font-extrabold shadow-xs whitespace-nowrap">
+              立即开考
             </span>
-            <p className="text-[13.5px] text-[#4A3728] leading-relaxed font-medium">
-              {currentQuote.text}
-            </p>
           </div>
-        </div>
+          <p className="text-[11.5px] text-white/90 mt-2.5 pt-2 border-t border-white/20 leading-snug">
+            {progress.bestMockScore > 0
+              ? `历史最高 ${progress.bestMockScore} 分 · 已过线 ${progress.mockExamsPassed} 次，再来冲刺 92+ 卓越勋章！`
+              : '跨 6 大考纲限时实战 · 过线解锁「黄金月桂」装扮'}
+          </p>
+        </button>
       </div>
 
       {/* Stage List Header */}
@@ -186,6 +253,7 @@ export function StageMap({
       <div className="space-y-3">
         {STAGES.map((stage) => {
           const cleared = progress.clearedStages.includes(stage.id);
+          const isPerfect = progress.perfectStages.includes(stage.id);
           const unlocked = freeExplore || isStageUnlocked(stage.order);
           const readCount = stage.cards.filter((c) =>
             progress.readCards.includes(c.id)
@@ -234,9 +302,16 @@ export function StageMap({
                 {/* Stage Content */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FFF3DF] text-[#C96418]">
-                      {stage.dayPlan}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FFF3DF] text-[#C96418]">
+                        {stage.dayPlan}
+                      </span>
+                      {isPerfect && (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-[#FFF4D6] text-[#B87400]">
+                          <Sparkles className="w-2.5 h-2.5" /> 满分
+                        </span>
+                      )}
+                    </div>
                     {cleared ? (
                       <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#24A159]">
                         <CheckCircle2 className="w-3.5 h-3.5" /> 已通关
