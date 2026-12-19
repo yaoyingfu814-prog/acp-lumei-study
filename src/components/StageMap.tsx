@@ -8,6 +8,7 @@ import {
   FileCheck2,
   Target,
   Sparkles,
+  Archive,
 } from 'lucide-react';
 import { STAGES } from '../hooks/useStudyStore';
 import { LumeiCompanion } from './LumeiCompanion';
@@ -38,6 +39,7 @@ interface StageMapProps {
   onEquipAccessory: (accessoryId: LumeiAccessoryId | null) => void;
   onOpenMockExam: () => void;
   onOpenChallengeAction: (challenge: BadgeProgress) => void;
+  onOpenArchive: () => void;
 }
 
 export function StageMap({
@@ -55,6 +57,7 @@ export function StageMap({
   onEquipAccessory,
   onOpenMockExam,
   onOpenChallengeAction,
+  onOpenArchive,
 }: StageMapProps) {
   const [freeExplore, setFreeExplore] = useState(false);
 
@@ -109,6 +112,19 @@ export function StageMap({
               className="h-full rounded-full bg-gradient-to-r from-[#FFD166] via-[#FF9F43] to-[#FF7CA3] transition-all duration-500"
               style={{ width: `${Math.max(overallPercent, 4)}%` }}
             />
+          </div>
+
+          <div className="mt-2.5 pt-2 border-t border-[#F4E3CE]/80 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-[#9A7F6B] font-medium">
+              本机自动保存 · 每日发给微信助手防丢失
+            </span>
+            <button
+              type="button"
+              onClick={onOpenArchive}
+              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#F0D8BE] text-[#C96418] text-[11px] font-extrabold shadow-2xs active:scale-95 transition-transform whitespace-nowrap"
+            >
+              <Archive className="w-3 h-3" /> 存档备份
+            </button>
           </div>
         </div>
       </div>

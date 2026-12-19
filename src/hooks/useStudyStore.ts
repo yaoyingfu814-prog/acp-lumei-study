@@ -20,6 +20,41 @@ import type {
 } from '../types';
 
 const STORAGE_KEY = 'acp_lumei_study_progress_v1';
+export const ARCHIVE_PREFIX = 'LUMEI-ACP-V1:';
+
+export interface ArchivePreview {
+  carrots: number;
+  streakDays: number;
+  readCount: number;
+  solvedCount: number;
+  clearedCount: number;
+  badgeCount: number;
+  bestMockScore: number;
+  exportDate: string | null;
+}
+
+export type ArchiveParseResult =
+  | { ok: true; progress: StudyProgress; preview: ArchivePreview }
+  | { ok: false; error: string };
+
+function encodeUtf8Base64(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function decodeUtf8Base64(b64: string): string {
+  const cleaned = b64.replace(/\s+/g, '');
+  const binary = atob(cleaned);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
 
 export const STAGES = stagesData as Stage[];
 export const GAMIFICATION = gamificationData as GamificationConfig;
@@ -72,6 +107,105 @@ function getDayDiff(prevDateStr: string, todayStr: string): number {
   return Math.round((curr.getTime() - prev.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+function sanitizeProgress(
+  parsed: Partial<StudyProgress>,
+  updateStreakForToday: boolean
+): StudyProgress {
+  const today = getTodayStr();
+  let streakDays =
+    typeof parsed.streakDays === 'number' && parsed.streakDays >= 1
+      ? Math.floor(parsed.streakDays)
+      : 1;
+  const lastDate =
+    typeof parsed.lastStudyDate === 'string' && parsed.lastStudyDate
+      ? parsed.lastStudyDate
+      : today;
+
+  if (updateStreakForToday && lastDate !== today) {
+    const diff = getDayDiff(lastDate, today);
+    if (diff === 1) {
+      streakDays += 1;
+    } else if (diff > 1) {
+      streakDays = 1;
+    }
+  }
+
+  const readCards = Array.isArray(parsed.readCards)
+    ? parsed.readCards.filter((id): id is string => typeof id === 'string')
+    : [];
+  const solvedQuizzes = Array.isArray(parsed.solvedQuizzes)
+    ? parsed.solvedQuizzes.filter((id): id is string => typeof id === 'string')
+    : [];
+  const clearedStages = Array.isArray(parsed.clearedStages)
+    ? parsed.clearedStages.filter((id): id is string => typeof id === 'string')
+    : [];
+  const wrongBook = Array.isArray(parsed.wrongBook) ? parsed.wrongBook : [];
+  const unlockedBadges = Array.isArray(parsed.unlockedBadges)
+    ? parsed.unlockedBadges.filter(
+        (id): id is string => typeof id === 'string' && VALID_BADGE_IDS.has(id)
+      )
+    : [];
+  const perfectStages = Array.isArray(parsed.perfectStages)
+    ? parsed.perfectStages.filter((id): id is string => typeof id === 'string')
+    : [];
+  const mockExamHistory = Array.isArray(parsed.mockExamHistory)
+    ? parsed.mockExamHistory
+    : [];
+  const equippedAccessory =
+    parsed.equippedAccessory &&
+    VALID_ACCESSORY_IDS.has(parsed.equippedAccessory)
+      ? parsed.equippedAccessory
+      : null;
+
+  const migratedBondExp =
+    typeof parsed.lumeiBondExp === 'number'
+      ? parsed.lumeiBondExp
+      : readCards.length * 8 +
+        solvedQuizzes.length * 10 +
+        clearedStages.length * 35;
+
+  return {
+    ...INITIAL_PROGRESS,
+    ...parsed,
+    carrots:
+      typeof parsed.carrots === 'number' && parsed.carrots >= 0
+        ? Math.floor(parsed.carrots)
+        : 0,
+    streakDays,
+    lastStudyDate: updateStreakForToday ? today : lastDate,
+    readCards,
+    solvedQuizzes,
+    clearedStages,
+    wrongBook,
+    unlockedBadges,
+    maxCombo: typeof parsed.maxCombo === 'number' ? parsed.maxCombo : 0,
+    totalAnswered:
+      typeof parsed.totalAnswered === 'number' ? parsed.totalAnswered : 0,
+    totalCorrect:
+      typeof parsed.totalCorrect === 'number' ? parsed.totalCorrect : 0,
+    resolvedWrongCount:
+      typeof parsed.resolvedWrongCount === 'number'
+        ? parsed.resolvedWrongCount
+        : 0,
+    perfectStages,
+    multiChoiceStreak:
+      typeof parsed.multiChoiceStreak === 'number'
+        ? parsed.multiChoiceStreak
+        : 0,
+    maxMultiChoiceStreak:
+      typeof parsed.maxMultiChoiceStreak === 'number'
+        ? parsed.maxMultiChoiceStreak
+        : 0,
+    mockExamsPassed:
+      typeof parsed.mockExamsPassed === 'number' ? parsed.mockExamsPassed : 0,
+    bestMockScore:
+      typeof parsed.bestMockScore === 'number' ? parsed.bestMockScore : 0,
+    mockExamHistory,
+    equippedAccessory,
+    lumeiBondExp: migratedBondExp,
+  };
+}
+
 function loadProgress(): StudyProgress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -79,71 +213,106 @@ function loadProgress(): StudyProgress {
       return { ...INITIAL_PROGRESS, lastStudyDate: getTodayStr() };
     }
     const parsed = JSON.parse(raw) as Partial<StudyProgress>;
-    const today = getTodayStr();
-    let streakDays = parsed.streakDays ?? 1;
-    const lastDate = parsed.lastStudyDate ?? today;
-
-    if (lastDate !== today) {
-      const diff = getDayDiff(lastDate, today);
-      if (diff === 1) {
-        streakDays += 1;
-      } else if (diff > 1) {
-        streakDays = 1;
-      }
-    }
-
-    const readCards = Array.isArray(parsed.readCards) ? parsed.readCards : [];
-    const solvedQuizzes = Array.isArray(parsed.solvedQuizzes)
-      ? parsed.solvedQuizzes
-      : [];
-    const clearedStages = Array.isArray(parsed.clearedStages)
-      ? parsed.clearedStages
-      : [];
-    const wrongBook = Array.isArray(parsed.wrongBook) ? parsed.wrongBook : [];
-    const unlockedBadges = Array.isArray(parsed.unlockedBadges)
-      ? parsed.unlockedBadges.filter((id) => VALID_BADGE_IDS.has(id))
-      : [];
-    const perfectStages = Array.isArray(parsed.perfectStages)
-      ? parsed.perfectStages
-      : [];
-    const mockExamHistory = Array.isArray(parsed.mockExamHistory)
-      ? parsed.mockExamHistory
-      : [];
-    const equippedAccessory =
-      parsed.equippedAccessory &&
-      VALID_ACCESSORY_IDS.has(parsed.equippedAccessory)
-        ? parsed.equippedAccessory
-        : null;
-
-    // Backfill bond exp cleanly when upgrading from v1 saved state
-    const migratedBondExp =
-      typeof parsed.lumeiBondExp === 'number'
-        ? parsed.lumeiBondExp
-        : readCards.length * 8 +
-          solvedQuizzes.length * 10 +
-          clearedStages.length * 35;
-
-    return {
-      ...INITIAL_PROGRESS,
-      ...parsed,
-      streakDays,
-      lastStudyDate: today,
-      readCards,
-      solvedQuizzes,
-      clearedStages,
-      wrongBook,
-      unlockedBadges,
-      perfectStages,
-      multiChoiceStreak: parsed.multiChoiceStreak ?? 0,
-      maxMultiChoiceStreak: parsed.maxMultiChoiceStreak ?? 0,
-      mockExamsPassed: parsed.mockExamsPassed ?? 0,
-      bestMockScore: parsed.bestMockScore ?? 0,
-      mockExamHistory,
-      equippedAccessory,
-      lumeiBondExp: migratedBondExp,
-    };
+    return sanitizeProgress(parsed, true);
   } catch {
     return { ...INITIAL_PROGRESS, lastStudyDate: getTodayStr() };
+  }
+}
+
+export function parseArchiveText(input: string): ArchiveParseResult {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return {
+      ok: false,
+      error: '请先粘贴从「微信文件传输助手」复制的学习存档内容~',
+    };
+  }
+
+  let jsonStr: string | null = null;
+  const prefixIdx = trimmed.indexOf(ARCHIVE_PREFIX);
+  if (prefixIdx !== -1) {
+    const afterPrefix = trimmed.slice(prefixIdx + ARCHIVE_PREFIX.length);
+    // Extract contiguous Base64 characters (tolerating line breaks / spaces inserted by WeChat)
+    const match = afterPrefix.match(/^[A-Za-z0-9+/=\s]+/);
+    if (!match || !match[0].trim()) {
+      return {
+        ok: false,
+        error: '检测到存档标记，但后面的编码不完整，请确认复制了整条消息。',
+      };
+    }
+    try {
+      jsonStr = decodeUtf8Base64(match[0]);
+    } catch {
+      return {
+        ok: false,
+        error: '存档口令解码失败，可能缺少了末尾字符，请重新完整复制后再试。',
+      };
+    }
+  } else if (trimmed.startsWith('{')) {
+    jsonStr = trimmed;
+  } else {
+    return {
+      ok: false,
+      error: `未检测到 ${ARCHIVE_PREFIX} 存档口令或 JSON 数据，请确认复制了完整存档消息。`,
+    };
+  }
+
+  try {
+    const parsed = JSON.parse(jsonStr) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') {
+      return { ok: false, error: '存档格式无效，无法解析。' };
+    }
+
+    let rawData: Partial<StudyProgress>;
+    let exportDate: string | null = null;
+
+    if (
+      'data' in parsed &&
+      parsed.data &&
+      typeof parsed.data === 'object'
+    ) {
+      rawData = parsed.data as Partial<StudyProgress>;
+      exportDate =
+        typeof parsed.exportedAt === 'string' ? parsed.exportedAt : null;
+    } else {
+      rawData = parsed as Partial<StudyProgress>;
+      exportDate =
+        typeof rawData.lastStudyDate === 'string'
+          ? rawData.lastStudyDate
+          : null;
+    }
+
+    const hasExpectedShape =
+      'carrots' in rawData ||
+      'readCards' in rawData ||
+      'solvedQuizzes' in rawData ||
+      'clearedStages' in rawData;
+
+    if (!hasExpectedShape) {
+      return {
+        ok: false,
+        error: '这份内容不是有效的噜妹 ACP 学习存档哦，请检查粘贴内容。',
+      };
+    }
+
+    const progress = sanitizeProgress(rawData, false);
+    const preview: ArchivePreview = {
+      carrots: progress.carrots,
+      streakDays: progress.streakDays,
+      readCount: progress.readCards.length,
+      solvedCount: progress.solvedQuizzes.length,
+      clearedCount: progress.clearedStages.length,
+      badgeCount: progress.unlockedBadges.length,
+      bestMockScore: progress.bestMockScore,
+      exportDate,
+    };
+
+    return { ok: true, progress, preview };
+  } catch {
+    return {
+      ok: false,
+      error: '存档数据已损坏或不完整，请重新从微信复制整条存档消息。',
+    };
   }
 }
 
@@ -788,6 +957,54 @@ export function useStudyStore() {
     totalQuizzesCount,
   ]);
 
+  // Export WeChat-ready summary + compact Base64 archive payload
+  const exportProgressShareText = useCallback((): string => {
+    const today = getTodayStr();
+    const payload = {
+      v: 1,
+      exportedAt: today,
+      data: progress,
+    };
+    const encoded = encodeUtf8Base64(JSON.stringify(payload));
+    const lines = [
+      `🥕 噜妹 ACP 备考学习存档（${today}）`,
+      `🏅 等级：Lv.${currentLevel.level} ${currentLevel.title}｜🥕 ${progress.carrots}｜🔥 连续 ${progress.streakDays} 天`,
+      `📚 进度：考点 ${progress.readCards.length}/${totalCardsCount}｜答对 ${progress.solvedQuizzes.length}/${totalQuizzesCount} 题｜通关 ${progress.clearedStages.length}/${STAGES.length} 关｜模考最高 ${progress.bestMockScore} 分｜勋章 ${progress.unlockedBadges.length}/${GAMIFICATION.badges.length}`,
+      `👇 复制整条发给「微信文件传输助手」保存，随时粘贴恢复：`,
+      `${ARCHIVE_PREFIX}${encoded}`,
+    ];
+    return lines.join('\n');
+  }, [progress, currentLevel, totalCardsCount, totalQuizzesCount]);
+
+  // Export pretty JSON string for optional file download
+  const exportProgressJson = useCallback((): string => {
+    const payload = {
+      v: 1,
+      exportedAt: getTodayStr(),
+      data: progress,
+    };
+    return JSON.stringify(payload, null, 2);
+  }, [progress]);
+
+  // Import and restore progress safely
+  const importProgress = useCallback(
+    (incoming: StudyProgress) => {
+      const sanitized = sanitizeProgress(incoming, false);
+      setProgress(sanitized);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+      } catch {
+        // ignore
+      }
+      triggerConfetti();
+      triggerToast(
+        `存档已成功恢复！欢迎回来，已找回 ${sanitized.carrots} 🥕 与全部备考进度 ✨`,
+        'celebrate'
+      );
+    },
+    [triggerConfetti, triggerToast]
+  );
+
   // Check if a stage is unlocked (stage 1 always unlocked; stage N unlocked if stage N-1 is cleared)
   const isStageUnlocked = useCallback(
     (stageOrder: number) => {
@@ -822,6 +1039,9 @@ export function useStudyStore() {
     resolveWrongItem,
     recordMockExamResult,
     equipAccessory,
+    exportProgressShareText,
+    exportProgressJson,
+    importProgress,
     resetProgress,
     triggerToast,
   };

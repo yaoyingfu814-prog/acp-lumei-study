@@ -8,6 +8,7 @@ import { StageDetail } from './components/StageDetail';
 import { DailyCombo, type PracticeMode } from './components/DailyCombo';
 import { WrongBook } from './components/WrongBook';
 import { GrowthHouse } from './components/GrowthHouse';
+import { ArchiveModal } from './components/ArchiveModal';
 import type { BadgeProgress, MainTab, Stage } from './types';
 
 export default function App() {
@@ -35,6 +36,9 @@ export default function App() {
     resolveWrongItem,
     recordMockExamResult,
     equipAccessory,
+    exportProgressShareText,
+    exportProgressJson,
+    importProgress,
     resetProgress,
     triggerToast,
   } = useStudyStore();
@@ -42,6 +46,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('map');
   const [practiceMode, setPracticeMode] = useState<PracticeMode>('combo');
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   const handleSelectStage = (stage: Stage) => {
     setSelectedStage(stage);
@@ -137,6 +142,7 @@ export default function App() {
                 onEquipAccessory={equipAccessory}
                 onOpenMockExam={handleOpenMockExam}
                 onOpenChallengeAction={handleOpenChallengeAction}
+                onOpenArchive={() => setArchiveOpen(true)}
               />
             )}
 
@@ -172,6 +178,7 @@ export default function App() {
                 totalCardsCount={totalCardsCount}
                 totalQuizzesCount={totalQuizzesCount}
                 onEquipAccessory={equipAccessory}
+                onOpenArchive={() => setArchiveOpen(true)}
                 onReset={resetProgress}
               />
             )}
@@ -184,6 +191,19 @@ export default function App() {
             />
           </>
         )}
+
+        {/* Daily Learning Backup & Restore Modal (Portal z-[80]) */}
+        <ArchiveModal
+          open={archiveOpen}
+          progress={progress}
+          currentLevel={currentLevel}
+          totalCardsCount={totalCardsCount}
+          totalQuizzesCount={totalQuizzesCount}
+          shareText={archiveOpen ? exportProgressShareText() : ''}
+          jsonText={archiveOpen ? exportProgressJson() : ''}
+          onClose={() => setArchiveOpen(false)}
+          onImport={importProgress}
+        />
       </div>
     </div>
   );

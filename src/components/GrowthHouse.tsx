@@ -9,6 +9,7 @@ import {
   Check,
   FileCheck2,
   Heart,
+  Archive,
 } from 'lucide-react';
 import { GAMIFICATION, STAGES } from '../hooks/useStudyStore';
 import { BadgeArtwork } from './BadgeArtwork';
@@ -33,6 +34,7 @@ interface GrowthHouseProps {
   totalCardsCount: number;
   totalQuizzesCount: number;
   onEquipAccessory: (accessoryId: LumeiAccessoryId | null) => void;
+  onOpenArchive: () => void;
   onReset: () => void;
 }
 
@@ -52,6 +54,7 @@ export function GrowthHouse({
   totalCardsCount,
   totalQuizzesCount,
   onEquipAccessory,
+  onOpenArchive,
   onReset,
 }: GrowthHouseProps) {
   const [confirmReset, setConfirmReset] = useState(false);
@@ -492,22 +495,31 @@ export function GrowthHouse({
         </div>
       </div>
 
-      {/* Learning Summary & Reset Progress */}
-      <div className="card-cozy rounded-3xl p-4 flex items-center justify-between gap-3">
+      {/* Learning Summary, Archive Backup & Reset Progress */}
+      <div className="card-cozy rounded-3xl p-4 space-y-3">
         <div>
           <div className="text-sm font-extrabold text-[#3D2C20]">学习数据管理</div>
           <div className="text-xs text-[#877160] mt-0.5">
             考点 {progress.readCards.length}/{totalCardsCount} · 题库{' '}
-            {progress.solvedQuizzes.length}/{totalQuizzesCount} · 自动保存
+            {progress.solvedQuizzes.length}/{totalQuizzesCount} · 自动保存，可一键备份到微信文件传输助手
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setConfirmReset(true)}
-          className="px-3.5 py-2 rounded-xl bg-[#FFF0F3] border border-[#FFC4D4] text-[#C93B62] text-xs font-extrabold flex items-center gap-1 shrink-0 active:scale-95"
-        >
-          <RotateCcw className="w-3.5 h-3.5" /> 重置进度
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onOpenArchive}
+            className="py-2.5 px-3 rounded-xl bg-[#FFF4E2] border border-[#FFD49E] text-[#C96418] text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95"
+          >
+            <Archive className="w-3.5 h-3.5" /> 备份/恢复存档
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmReset(true)}
+            className="py-2.5 px-3 rounded-xl bg-[#FFF0F3] border border-[#FFC4D4] text-[#C93B62] text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> 重置进度
+          </button>
+        </div>
       </div>
 
       {/* Badge Detail Showcase Modal */}
